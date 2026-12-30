@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مبادرة أنا أقرأ | مملكة الإبداع - المعلمة خلود المالكي</title>
+  <style>
+    :root {
+      --bg-main: #fffdf7;
+      --bg-card: #ffffff;
+      --text-main: #2d3748;
+      --text-muted: #64748b;
+      --pink: #f472b6;
+      --pink-dark: #db2777;
+      --pink-soft: #fdf2f8;
+      --sky: #38bdf8;
+      --sky-dark: #0284c7;
+      --sky-soft: #f0f9ff;
+      --gold: #f59e0b;
+      --gold-soft: #fffbeb;
+      --green: #10b981;
+      --green-soft: #ecfdf5;
+      --border: #f1e8d8;
+      --shadow: 0 10px 25px -8px rgba(45, 55, 72, 0.08);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 10% 10%, #fce7f3 0%, transparent 28%),
+        radial-gradient(circle at 90% 12%, #e0f2fe 0%, transparent 30%),
+        radial-gradient(circle at 50% 90%, #fef3c7 0%, transparent 35%);
+      background-attachment: fixed;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font-family: inherit; }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 247, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f472b6, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(244, 114, 182, 0.25);
+    }
+
+    .brand-title { font-size: 18px; font-weight: 800; color: #1e293b; line-height: 1.2; }
+    .brand-sub { font-size: 12px; color: var(--pink-dark); font-weight: 700; }
+
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .nav-btn {
+      border: 2px solid transparent;
+      background: #fff;
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .nav-btn:hover { border-color: var(--sky); transform: translateY(-1px); }
+    .nav-btn.active { background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #fff; }
+    .nav-btn.teacher { background: var(--gold-soft); border-color: #fde68a; color: #92400e; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+    .view-section { display: none; animation: fadeIn 0.25s ease; }
+    .view-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 16px;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-sky { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #fff; box-shadow: 0 8px 18px rgba(56, 189, 248, 0.28); }
+    .btn-pink { background: linear-gradient(135deg, #f472b6, #db2777); color: #fff; box-shadow: 0 8px 18px rgba(244, 114, 182, 0.28); }
+    .btn-gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #fff; }
+    .btn-soft { background: #f8fafc; color: #334155; border: 2px solid #e2e8f0; }
+
+    .hero {
+      background: linear-gradient(135deg, #fff5fa 0%, #f0f9ff 55%, #fffbeb 100%);
+      border: 2px solid #fde2f0;
+      border-radius: 28px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: #fff;
+      border: 2px solid #fde68a;
+      color: #b45309;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 { font-size: clamp(26px, 4.5vw, 42px); font-weight: 900; color: #1e293b; margin-bottom: 8px; }
+    .hero-quote { font-size: clamp(15px, 2.2vw, 19px); color: #475569; font-weight: 700; max-width: 720px; margin: 0 auto 18px; }
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 14px; }
+
+    .note-box {
+      background: var(--pink-soft);
+      border: 1.5px solid #fbcfe8;
+      color: #9d174d;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .status-banner {
+      background: var(--gold-soft);
+      border: 2px solid #fde68a;
+      color: #92400e;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-card { background: #fff; border: 2px solid var(--border); border-radius: 20px; padding: 16px; text-align: center; box-shadow: var(--shadow); }
+    .stat-num { font-size: 30px; font-weight: 900; color: var(--sky-dark); }
+    .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 700; }
+
+    .section-title { font-size: 22px; font-weight: 900; color: #1e293b; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 24px; }
+
+    .podium-item {
+      border-radius: 22px;
+      padding: 18px;
+      text-align: center;
+      border: 2px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .podium-item:hover { transform: translateY(-3px); }
+    .podium-1 { background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%); border-color: #fcd34d; }
+    .podium-2 { background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); border-color: #cbd5e1; }
+    .podium-3 { background: linear-gradient(180deg, #fff7ed 0%, #ffffff 100%); border-color: #fdba74; }
+
+    .search-bar {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      font-size: 15px;
+      background: #fff;
+      margin-bottom: 16px;
+      outline: none;
+    }
+
+    .search-bar:focus { border-color: var(--sky); }
+
+    .kids-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+
+    .kid-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+    }
+
+    .kid-card:hover { border-color: var(--pink); transform: translateY(-2px); }
+
+    .kid-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+
+    .avatar-girl { background: var(--pink-soft); border: 2px solid #fbcfe8; }
+    .avatar-boy { background: var(--sky-soft); border: 2px solid #bae6fd; }
+
+    .kid-info h3 { font-size: 15px; font-weight: 800; color: #1e293b; }
+    .kid-meta { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+
+    .track-list { display: flex; flex-direction: column; gap: 12px; }
+    .track-row { background: #fff; border: 2px solid var(--border); border-radius: 18px; padding: 12px 14px; cursor: pointer; transition: 0.2s; }
+    .track-row:hover { border-color: var(--sky); }
+    .track-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 14px; font-weight: 800; }
+
+    .track-bar-bg {
+      height: 22px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #e2e8f0;
+    }
+
+    .track-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f472b6, #38bdf8, #fbbf24);
+      transition: width 0.5s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-left: 6px;
+      font-size: 14px;
+    }
+
+    .profile-hero {
+      text-align: center;
+      background: linear-gradient(135deg, #fff5fa, #f0f9ff);
+      border: 2px solid #fbcfe8;
+      border-radius: 26px;
+      padding: 28px 20px;
+      margin-bottom: 18px;
+    }
+
+    .profile-avatar {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 12px;
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+    }
+
+    .cheer-box {
+      display: inline-block;
+      margin-top: 10px;
+      background: #fffbeb;
+      border: 2px solid #fde68a;
+      color: #92400e;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .achieve-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .achieve-card { background: #fff; border: 2px solid var(--border); border-radius: 22px; padding: 18px; text-align: center; box-shadow: var(--shadow); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid #f1f5f9; text-align: right; font-size: 14px; }
+    th { background: #f8fafc; color: #475569; font-weight: 800; }
+
+    .mini-btn { border: none; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 800; cursor: pointer; margin-left: 4px; }
+    .mini-add { background: #dcfce7; color: #166534; }
+    .mini-sub { background: #fee2e2; color: #991b1b; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      border-top: 2px solid var(--border);
+      background: rgba(255,255,255,0.6);
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand" onclick="navigate('home')">
+        <div class="brand-icon">📚</div>
+        <div>
+          <div class="brand-title">مبادرة أنا أقرأ | مملكة الإبداع</div>
+          <div class="brand-sub">إشراف المعلمة: خلود المالكي ✨</div>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-btn active" id="nav-home" onclick="navigate('home')">🏠 الرئيسية</button>
+        <button class="nav-btn" id="nav-race" onclick="navigate('race')">🏁 سباق الأبطال</button>
+        <button class="nav-btn" id="nav-achievements" onclick="navigate('achievements')">🏆 الإنجازات</button>
+        <button class="nav-btn teacher" id="nav-teacher" onclick="navigate('teacher')">🔐 لوحة المعلمة</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="pause-banner" class="status-banner">⏸️ السباق متوقف مؤقتاً من قِبل المعلمة خلود المالكي.</div>
+
+    <section id="view-home" class="view-section active">
+      <div class="hero">
+        <div class="hero-badge">🌟 مملكة الإبداع - أطفال الروضة 🌟</div>
+        <h1>أنا أقرأ.. أتعلم.. أبدع</h1>
+        <p class="hero-quote">«كل مشاركة تقرّبك من القمة، وكل قراءة تصنع منك بطلاً»</p>
+        <div class="hero-actions">
+          <button class="btn btn-sky" onclick="navigate('race')">🏁 دخول سباق أبطال القراءة</button>
+          <a class="btn btn-pink" href="https://padlet.com/mski2013/padlet-s026ub1s8f63jm6v0uw3" target="_blank" rel="noopener noreferrer">📌 اذهب إلى البادلت وارفع مشاركتك</a>
+          <button class="btn btn-gold" onclick="navigate('achievements')">🏆 لوحة الإنجازات</button>
+        </div>
+        <div class="note-box">
+          ⭐ ملاحظة مهمة: السباق يعتمد على التفاعل الفعلي في البادلت وإرسال المشاركات. فتح الرابط وحده لا يمنح نقاطاً، بل تُمنح <strong>نقطة واحدة</strong> لكل مشاركة جديدة تعتمدها المعلمة.
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-num" id="stat-total-kids">25</div><div class="stat-label">بطلاً وبطلة في المبادرة</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-total-posts">0</div><div class="stat-label">إجمالي المشاركات المعتمدة</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-top-score">0</div><div class="stat-label">أعلى رصيد نقاط</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-active-race">نشط</div><div class="stat-label">حالة السباق الحالي</div></div>
+      </div>
+
+      <h2 class="section-title">🥇 المراكز الثلاثة الأولى</h2>
+      <div class="podium" id="home-podium"></div>
+
+      <h2 class="section-title">👦👧 أبطال مملكة الإبداع (25 طفلاً)</h2>
+      <input type="text" class="search-bar" id="home-search" placeholder="ابحث عن اسم الطفل..." oninput="renderHome()" />
+      <div class="kids-grid" id="home-kids-grid"></div>
+    </section>
+
+    <section id="view-child" class="view-section">
+      <button class="btn btn-soft" onclick="navigate('home')" style="margin-bottom: 14px;">→ العودة إلى الرئيسية</button>
+      <div id="child-profile-content"></div>
+    </section>
+
+    <section id="view-race" class="view-section">
+      <div class="card" style="margin-bottom: 18px; text-align: center;">
+        <h2 style="font-size: 26px; font-weight: 900; margin-bottom: 6px;">سباق أبطال القراءة 🏁</h2>
+        <p style="color: var(--text-muted); font-weight: 700; margin-bottom: 12px;">كل مشاركة جديدة ومعتمدة في البادلت تحرّك بطلك خطوة نحو منصة التتويج. التعادل يُعرض بنفس المركز بعدالة.</p>
+        <a class="btn btn-pink" href="https://padlet.com/mski2013/padlet-s026ub1s8f63jm6v0uw3" target="_blank" rel="noopener noreferrer">📌 افتح البادلت لرفع مشاركة جديدة</a>
+      </div>
+      <div class="podium" id="race-podium"></div>
+      <div class="card">
+        <h3 class="section-title">🛤️ مسار السباق التفاعلي</h3>
+        <div class="track-list" id="race-track"></div>
+      </div>
+    </section>
+
+    <section id="view-achievements" class="view-section">
+      <h2 class="section-title">🏆 لوحة إنجازات وألقاب الأبطال</h2>
+      <div class="achieve-grid" id="achievements-grid"></div>
+    </section>
+
+    <section id="view-teacher" class="view-section">
+      <div id="teacher-login-box" class="card" style="max-width: 460px; margin: 20px auto; text-align: center;">
+        <h2 style="font-size: 22px; font-weight: 900; margin-bottom: 8px;">🔐 دخول المعلمة خلود المالكي</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">لوحة محمية لإدارة المشاركات والنقاط وتصدير التقارير.</p>
+        <div style="text-align: right; margin-bottom: 10px;">
+          <label style="font-size: 13px; font-weight: 800;">البريد الإلكتروني</label>
+          <input id="login-email" type="email" class="search-bar" style="margin: 4px 0 0;" placeholder="أدخلي بريدكِ الإلكتروني" value="" autocomplete="off" />
+        </div>
+        <div style="text-align: right; margin-bottom: 12px;">
+          <label style="font-size: 13px; font-weight: 800;">كلمة المرور</label>
+          <input id="login-pass" type="password" class="search-bar" style="margin: 4px 0 0;" placeholder="أدخلي كلمة المرور" value="" autocomplete="new-password" />
+        </div>
+        <button class="btn btn-sky" style="width: 100%;" onclick="teacherLogin()">تسجيل الدخول</button>
+      </div>
+
+      <div id="teacher-panel" style="display: none;">
+        <div class="card" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <h2 style="font-size: 20px; font-weight: 900;">مرحباً أ. خلود المالكي 👋</h2>
+            <p style="font-size: 13px; color: var(--text-muted); font-weight: 700;">وضع الحفظ: <span id="storage-mode-label">الذاكرة المحلية الآمنة</span></p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <a class="btn btn-pink" href="https://padlet.com/mski2013/padlet-s026ub1s8f63jm6v0uw3" target="_blank" rel="noopener noreferrer">📌 مراجعة البادلت</a>
+            <button class="btn btn-gold" onclick="exportCSV()">📥 تصدير CSV</button>
+            <button class="btn btn-soft" id="btn-toggle-pause" onclick="togglePauseRace()">⏸️ إيقاف السباق</button>
+            <button class="btn btn-soft" onclick="startNewRace()">🔄 بدء سباق جديد</button>
+            <button class="btn btn-soft" onclick="teacherLogout()">خروج</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <input type="text" class="search-bar" id="teacher-search" placeholder="ابحث عن طفل لإضافة أو تعديل مشاركة..." oninput="renderTeacherTable()" />
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>اسم الطفل</th>
+                  <th>الجنس</th>
+                  <th>المشاركات المعتمدة</th>
+                  <th>النقاط</th>
+                  <th>إجراءات سريعة</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    مبادرة «أنا أقرأ» – مملكة الإبداع | إشراف المعلمة خلود المالكي © 2026
+  </footer>
+
+  <div id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://nazbikqjupfyjbbcjdmi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_WzmHMI250Uj7nwkR4tOOFQ_ueravAjE";
+    const TABLE_NAME = "student_progress";
+
+    const sbClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+  </script>
+
+  <script>
+    const PADLET_URL = "https://padlet.com/mski2013/padlet-s026ub1s8f63jm6v0uw3";
+    const STORAGE_KEY = "ana_aqra_creativity_v1";
+
+    const DEFAULT_KIDS = [
+      { id: 1, name: "ليان القرني", gender: "girl", avatar: "👧", points: 0, logs: [] },
+      { id: 2, name: "ميلا جعفري", gender: "girl", avatar: "🧚‍♀️", points: 0, logs: [] },
+      { id: 3, name: "ليلى السلمي", gender: "girl", avatar: "🎀", points: 0, logs: [] },
+      { id: 4, name: "سامي السهلي", gender: "boy", avatar: "👦", points: 0, logs: [] },
+      { id: 5, name: "همس العمري", gender: "girl", avatar: "🌸", points: 0, logs: [] },
+      { id: 6, name: "لين الزهراني", gender: "girl", avatar: "🦋", points: 0, logs: [] },
+      { id: 7, name: "كنان الزهراني", gender: "boy", avatar: "🚀", points: 0, logs: [] },
+      { id: 8, name: "أسماء الزهراني", gender: "girl", avatar: "🌷", points: 0, logs: [] },
+      { id: 9, name: "لدن السلمي", gender: "girl", avatar: "🌟", points: 0, logs: [] },
+      { id: 10, name: "بتال المطيري", gender: "boy", avatar: "🦸‍♂️", points: 0, logs: [] },
+      { id: 11, name: "لتين العصلاني", gender: "girl", avatar: "🍭", points: 0, logs: [] },
+      { id: 12, name: "لتين السلمي", gender: "girl", avatar: "👑", points: 0, logs: [] },
+      { id: 13, name: "عبدالملك الحمراني", gender: "boy", avatar: "🦁", points: 0, logs: [] },
+      { id: 14, name: "خالد السلمي", gender: "boy", avatar: "⭐", points: 0, logs: [] },
+      { id: 15, name: "فارس الشهري", gender: "boy", avatar: "🛡️", points: 0, logs: [] },
+      { id: 16, name: "خالد الزهراني", gender: "boy", avatar: "🎯", points: 0, logs: [] },
+      { id: 17, name: "لين القايدي", gender: "girl", avatar: "🦄", points: 0, logs: [] },
+      { id: 18, name: "ميلا السلمي", gender: "girl", avatar: "🌼", points: 0, logs: [] },
+      { id: 19, name: "ورد الغامدي", gender: "girl", avatar: "🌹", points: 0, logs: [] },
+      { id: 20, name: "الهنوف اللحياني", gender: "girl", avatar: "✨", points: 0, logs: [] },
+      { id: 21, name: "ماهر السفري", gender: "boy", avatar: "🧭", points: 0, logs: [] },
+      { id: 22, name: "تالا الصبحي", gender: "girl", avatar: "🐰", points: 0, logs: [] },
+      { id: 23, name: "مهند الصحفي", gender: "boy", avatar: "🎨", points: 0, logs: [] },
+      { id: 24, name: "ديم الخضيري", gender: "girl", avatar: "☁️", points: 0, logs: [] },
+      { id: 25, name: "الوليد الحربي", gender: "boy", avatar: "🏆", points: 0, logs: [] }
+    ];
+
+    const BOY_CHEERS = [
+      "أحسنت يا بطل!", "أنت قارئ مبدع!", "واصل تقدمك يا نجم!", "أنت تقترب من القمة!",
+      "مشاركتك رائعة!", "فخورون بك يا بطل!", "استمر، أنت قادر على الوصول!", "لقد أبدعت اليوم!"
+    ];
+
+    const GIRL_CHEERS = [
+      "أحسنتِ يا بطلة!", "أنتِ قارئة مبدعة!", "واصلي تقدمك يا نجمة!", "أنتِ تقتربين من القمة!",
+      "مشاركتكِ رائعة!", "فخورون بكِ يا بطلة!", "استمري، أنتِ قادرة على الوصول!", "لقد أبدعتِ اليوم!"
+    ];
+
+    let state = {
+      kids: DEFAULT_KIDS.map(k => ({ ...k })),
+      racePaused: false,
+      teacherLoggedIn: false,
+      activeChildId: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.kids) && parsed.kids.length === 25) state.kids = parsed.kids;
+          state.racePaused = Boolean(parsed.racePaused);
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ kids: state.kids, racePaused: state.racePaused }));
+      } catch (e) {}
+    }
+
+    function updateStorageLabel() {
+      const el = document.getElementById("storage-mode-label");
+      if (el) el.textContent = sbClient ? "سحابي مباشر (Supabase)" : "الذاكرة المحلية";
+    }
+
+    async function upsertKidToSupabase(kid) {
+      if (!sbClient) return;
+      try {
+        await sbClient.from(TABLE_NAME).upsert({
+          student_name: kid.name,
+          gender: kid.gender,
+          stars: kid.points,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "student_name" });
+      } catch (e) {}
+    }
+
+    async function syncFromSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.from(TABLE_NAME).select("student_name, stars");
+        if (error || !Array.isArray(data) || data.length === 0) return;
+        const map = new Map(data.map(row => [row.student_name, Number(row.stars) || 0]));
+        state.kids.forEach(k => { if (map.has(k.name)) k.points = map.get(k.name); });
+        saveState();
+        renderHome();
+        if (state.teacherLoggedIn) renderTeacherTable();
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 2800);
+    }
+
+    function getCheer(kid) {
+      const list = kid.gender === "girl" ? GIRL_CHEERS : BOY_CHEERS;
+      return list[(kid.points + kid.id) % list.length];
+    }
+
+    function getRankedKids() {
+      const sorted = [...state.kids].sort((a, b) => b.points - a.points || a.id - b.id);
+      let currentRank = 1;
+      return sorted.map((kid, idx) => {
+        if (idx > 0 && kid.points < sorted[idx - 1].points) currentRank = idx + 1;
+        return { ...kid, rank: currentRank };
+      });
+    }
+
+    function navigate(view) {
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById("view-" + view)?.classList.add("active");
+      document.getElementById("nav-" + view)?.classList.add("active");
+      if (view === "home") renderHome();
+      if (view === "race") renderRace();
+      if (view === "achievements") renderAchievements();
+      if (view === "teacher") renderTeacherView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openChildProfile(id) {
+      state.activeChildId = id;
+      const kid = getRankedKids().find(k => k.id === id);
+      if (!kid) return;
+      const maxPts = Math.max(10, ...state.kids.map(k => k.points));
+      const pct = Math.min(100, Math.round((kid.points / maxPts) * 100));
+      const avatarCls = kid.gender === "girl" ? "avatar-girl" : "avatar-boy";
+
+      document.getElementById("child-profile-content").innerHTML = `
+        <div class="profile-hero">
+          <div class="profile-avatar ${avatarCls}">${kid.avatar}</div>
+          <h1 style="font-size: 32px; font-weight: 900; color: #1e293b;">${kid.name}</h1>
+          <div class="cheer-box">✨ ${getCheer(kid)}</div>
+          <div style="margin-top: 18px;">
+            <a href="${PADLET_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-pink" style="font-size: 18px; padding: 14px 32px;">
+              📖 هيا نقرأ (افتح البادلت)
+            </a>
+          </div>
+          <p style="font-size: 13px; color: #9d174d; font-weight: 700; margin-top: 10px;">
+            ملاحظة: فتح رابط البادلت وحده لا يمنح نقطة؛ تُمنح النقطة عند رفع مشاركة جديدة واعتمادها من المعلمة.
+          </p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-num">${kid.points}</div><div class="stat-label">المشاركات المعتمدة</div></div>
+          <div class="stat-card"><div class="stat-num">${kid.points}</div><div class="stat-label">مجموع النقاط</div></div>
+          <div class="stat-card"><div class="stat-num">#${kid.rank}</div><div class="stat-label">الترتيب في السباق</div></div>
+          <div class="stat-card"><div class="stat-num">${kid.points} ⭐</div><div class="stat-label">النجوم المجموعة</div></div>
+        </div>
+        <div class="card">
+          <h3 style="font-weight: 900; margin-bottom: 10px;">شريط التقدم في سباق أبطال القراءة</h3>
+          <div class="track-bar-bg"><div class="track-bar-fill" style="width: ${Math.max(8, pct)}%;">${kid.avatar}</div></div>
+          <p style="font-size: 13px; color: var(--text-muted); font-weight: 700; margin-top: 8px;">التقدم الحالي: ${pct}% نحو القمة</p>
+        </div>
+      `;
+      navigate("child");
+    }
+
+    function renderPodium(containerId) {
+      const top = getRankedKids().slice(0, 3);
+      const medals = ["🥇 المركز الأول", "🥈 المركز الثاني", "🥉 المركز الثالث"];
+      const cls = ["podium-1", "podium-2", "podium-3"];
+      document.getElementById(containerId).innerHTML = top.map((k, i) => `
+        <div class="podium-item ${cls[i]}" onclick="openChildProfile(${k.id})">
+          <div style="font-size: 13px; font-weight: 800; color: #b45309;">${medals[i]}</div>
+          <div style="font-size: 42px; margin: 6px 0;">${k.avatar}</div>
+          <div style="font-size: 17px; font-weight: 900;">${k.name}</div>
+          <div style="font-size: 14px; font-weight: 800; color: var(--sky-dark); margin-top: 4px;">${k.points} نقطة ⭐</div>
+        </div>
+      `).join("");
+    }
+
+    function renderHome() {
+      const ranked = getRankedKids();
+      const totalPosts = state.kids.reduce((s, k) => s + k.points, 0);
+      const topScore = ranked.length ? ranked[0].points : 0;
+      document.getElementById("stat-total-kids").textContent = state.kids.length;
+      document.getElementById("stat-total-posts").textContent = totalPosts;
+      document.getElementById("stat-top-score").textContent = topScore;
+      document.getElementById("stat-active-race").textContent = state.racePaused ? "متوقف" : "نشط";
+      document.getElementById("pause-banner").style.display = state.racePaused ? "block" : "none";
+      renderPodium("home-podium");
+      const q = (document.getElementById("home-search")?.value || "").trim();
+      const filtered = ranked.filter(k => k.name.includes(q));
+      document.getElementById("home-kids-grid").innerHTML = filtered.map(k => `
+        <div class="kid-card" onclick="openChildProfile(${k.id})">
+          <div class="kid-avatar ${k.gender === 'girl' ? 'avatar-girl' : 'avatar-boy'}">${k.avatar}</div>
+          <div class="kid-info">
+            <h3>${k.name}</h3>
+            <div class="kid-meta">المركز ${k.rank} • ${k.points} نقطة ⭐</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderRace() {
+      renderPodium("race-podium");
+      const ranked = getRankedKids();
+      const maxPts = Math.max(10, ...ranked.map(k => k.points));
+      document.getElementById("race-track").innerHTML = ranked.map(k => {
+        const pct = Math.max(8, Math.round((k.points / maxPts) * 100));
+        return `
+          <div class="track-row" onclick="openChildProfile(${k.id})">
+            <div class="track-head"><span>#${k.rank} — ${k.name}</span><span style="color: var(--sky-dark);">${k.points} نقطة ⭐</span></div>
+            <div class="track-bar-bg"><div class="track-bar-fill" style="width: ${pct}%;">${k.avatar}</div></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAchievements() {
+      const ranked = getRankedKids();
+      const topBoy = ranked.find(k => k.gender === "boy") || ranked[0];
+      const topGirl = ranked.find(k => k.gender === "girl") || ranked[0];
+      const overall = ranked[0];
+      const cards = [
+        { title: "بطل القراءة", icon: "👑", kid: topBoy },
+        { title: "بطلة القراءة", icon: "👑", kid: topGirl },
+        { title: "الأكثر مشاركة", icon: "🔥", kid: overall },
+        { title: "القارئ المثابر", icon: "📚", kid: topBoy },
+        { title: "القارئة المثابرة", icon: "📚", kid: topGirl },
+        { title: "نجم الأسبوع", icon: "🌟", kid: topBoy },
+        { title: "نجمة الأسبوع", icon: "🌟", kid: topGirl },
+        { title: "أبطال التقدم", icon: "🚀", kid: overall }
+      ];
+      document.getElementById("achievements-grid").innerHTML = cards.map(c => `
+        <div class="achieve-card" onclick="openChildProfile(${c.kid.id})" style="cursor:pointer;">
+          <div style="font-size: 40px;">${c.icon}</div>
+          <h3 style="font-weight: 900; margin: 6px 0; color: #b45309;">${c.title}</h3>
+          <div style="font-size: 16px; font-weight: 800;">${c.kid.name}</div>
+          <div style="font-size: 13px; color: var(--text-muted); font-weight: 700;">${c.kid.points} نقطة معتمدة</div>
+        </div>
+      `).join("");
+    }
+
+    async function teacherLogin() {
+      const emailEl = document.getElementById("login-email");
+      const passEl = document.getElementById("login-pass");
+      const email = emailEl.value.trim();
+      const pass = passEl.value.trim();
+      if (!email || !pass) { showToast("يرجى إدخال البريد الإلكتروني وكلمة المرور."); return; }
+      if (sbClient) {
+        const { error } = await sbClient.auth.signInWithPassword({ email, password: pass });
+        if (error) { showToast("تعذر تسجيل الدخول: تأكدي من البريد وكلمة المرور في Supabase."); return; }
+        state.teacherLoggedIn = true;
+        emailEl.value = "";
+        passEl.value = "";
+        renderTeacherView();
+        await syncFromSupabase();
+        showToast("مرحباً بكِ أستاذة خلود في لوحة التحكم!");
+        return;
+      }
+      showToast("تعذر تهيئة اتصال Supabase.");
+    }
+
+    async function teacherLogout() {
+      if (sbClient) { try { await sbClient.auth.signOut(); } catch (e) {} }
+      state.teacherLoggedIn = false;
+      document.getElementById("login-email").value = "";
+      document.getElementById("login-pass").value = "";
+      renderTeacherView();
+    }
+
+    function renderTeacherView() {
+      document.getElementById("teacher-login-box").style.display = state.teacherLoggedIn ? "none" : "block";
+      document.getElementById("teacher-panel").style.display = state.teacherLoggedIn ? "block" : "none";
+      updateStorageLabel();
+      if (state.teacherLoggedIn) {
+        document.getElementById("btn-toggle-pause").textContent = state.racePaused ? "▶️ استئناف السباق" : "⏸️ إيقاف السباق";
+        renderTeacherTable();
+      }
+    }
+
+    function renderTeacherTable() {
+      const q = (document.getElementById("teacher-search")?.value || "").trim();
+      const list = state.kids.filter(k => k.name.includes(q));
+      document.getElementById("teacher-tbody").innerHTML = list.map((k, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><b>${k.avatar} ${k.name}</b></td>
+          <td>${k.gender === "girl" ? "بنت" : "ولد"}</td>
+          <td>${k.points}</td>
+          <td><b>${k.points} ⭐</b></td>
+          <td>
+            <button class="mini-btn mini-add" onclick="changePoints(${k.id}, 1)">+1 اعتماد مشاركة</button>
+            <button class="mini-btn mini-sub" onclick="changePoints(${k.id}, -1)">-1 حذف</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function changePoints(id, delta) {
+      const kid = state.kids.find(k => k.id === id);
+      if (!kid) return;
+      if (delta > 0 && state.racePaused) { showToast("السباق متوقف مؤقتاً! استأنفي السباق لإضافة النقاط."); return; }
+      kid.points = Math.max(0, kid.points + delta);
+      saveState();
+      upsertKidToSupabase(kid);
+      renderTeacherTable();
+      renderHome();
+      showToast(delta > 0 ? `تم اعتماد مشاركة لـ ${kid.name}! ${getCheer(kid)}` : `تم تعديل نقاط ${kid.name}.`);
+    }
+
+    function togglePauseRace() {
+      state.racePaused = !state.racePaused;
+      saveState();
+      renderTeacherView();
+      renderHome();
+      showToast(state.racePaused ? "تم إيقاف السباق مؤقتاً." : "تم استئناف السباق!");
+    }
+
+    function startNewRace() {
+      state.kids.forEach(k => { k.points = 0; k.logs = []; upsertKidToSupabase(k); });
+      saveState();
+      renderTeacherTable();
+      renderHome();
+      showToast("تم بدء سباق جديد وتصفير النقاط بنجاح.");
+    }
+
+    function exportCSV() {
+      const rows = [["الاسم", "الجنس", "المشاركات المعتمدة", "النقاط"]];
+      state.kids.forEach(k => rows.push([k.name, k.gender === "girl" ? "بنت" : "ولد", k.points, k.points]));
+      const csv = "\uFEFF" + rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "تقرير_مبادرة_أنا_أقرأ.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تصدير تقرير CSV بنجاح!");
+    }
+
+    loadState();
+    updateStorageLabel();
+    renderHome();
+    syncFromSupabase();
+  </script>
+</body>
+</html>

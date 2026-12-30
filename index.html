@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -579,22 +580,37 @@
     async function upsertKidToSupabase(kid) {
       if (!sbClient) {
         showToast("تنبيه: لم يتم تهيئة اتصال Supabase.");
-        return;
+        return false;
       }
       try {
-        const { error } = await sbClient.from(TABLE_NAME).upsert({
-          student_name: kid.name,
-          stars: kid.points,
-          updated_at: new Date().toISOString()
-        }, { onConflict: "student_name" });
+        const { data: sessionData } = await sbClient.auth.getSession();
+        if (!sessionData?.session) {
+          showToast("تنبيه: يرجى تسجيل الدخول كمعلمة لحفظ التغييرات في Supabase.");
+          return false;
+        }
+
+        const { data, error } = await sbClient
+          .from(TABLE_NAME)
+          .upsert(
+            {
+              student_name: kid.name,
+              stars: kid.points
+            },
+            { onConflict: "student_name" }
+          )
+          .select();
 
         if (error) {
           console.error("Supabase upsert error:", error);
           showToast("تعذر الحفظ في Supabase: " + error.message);
+          return false;
         }
+        console.log("Supabase upsert ok:", data);
+        return true;
       } catch (e) {
         console.error("Supabase exception:", e);
         showToast("حدث خطأ أثناء الحفظ السحابي.");
+        return false;
       }
     }
 
@@ -613,6 +629,8 @@
         state.kids.forEach(k => { if (map.has(k.name)) k.points = map.get(k.name); });
         saveState();
         renderHome();
+        if (document.getElementById("view-race")?.classList.contains("active")) renderRace();
+        if (document.getElementById("view-achievements")?.classList.contains("active")) renderAchievements();
         if (state.teacherLoggedIn) renderTeacherTable();
       } catch (e) {
         console.error("Supabase sync exception:", e);
@@ -624,7 +642,7 @@
       t.textContent = msg;
       t.style.display = "block";
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 3400);
+      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 3600);
     }
 
     function getCheer(kid) {
@@ -823,15 +841,24 @@
       `).join("");
     }
 
-    function changePoints(id, delta) {
+    async function changePoints(id, delta) {
       const kid = state.kids.find(k => k.id === id);
       if (!kid) return;
       if (delta > 0 && state.racePaused) { showToast("السباق متوقف مؤقتاً! استأنفي السباق لإضافة النقاط."); return; }
+      const prevPoints = kid.points;
       kid.points = Math.max(0, kid.points + delta);
       saveState();
-      upsertKidToSupabase(kid);
       renderTeacherTable();
       renderHome();
+
+      const ok = await upsertKidToSupabase(kid);
+      if (!ok) {
+        kid.points = prevPoints;
+        saveState();
+        renderTeacherTable();
+        renderHome();
+        return;
+      }
       showToast(delta > 0 ? `تم اعتماد مشاركة لـ ${kid.name}! ${getCheer(kid)}` : `تم تعديل نقاط ${kid.name}.`);
     }
 
@@ -843,11 +870,25 @@
       showToast(state.racePaused ? "تم إيقاف السباق مؤقتاً." : "تم استئناف السباق!");
     }
 
-    function startNewRace() {
-      state.kids.forEach(k => { k.points = 0; k.logs = []; upsertKidToSupabase(k); });
+    async function startNewRace() {
+      const prev = state.kids.map(k => ({ id: k.id, points: k.points }));
+      state.kids.forEach(k => { k.points = 0; k.logs = []; });
       saveState();
       renderTeacherTable();
       renderHome();
+
+      const results = await Promise.all(state.kids.map(k => upsertKidToSupabase(k)));
+      if (results.some(r => !r)) {
+        prev.forEach(p => {
+          const kid = state.kids.find(k => k.id === p.id);
+          if (kid) kid.points = p.points;
+        });
+        saveState();
+        renderTeacherTable();
+        renderHome();
+        showToast("تعذر تصفير جميع النقاط في Supabase.");
+        return;
+      }
       showToast("تم بدء سباق جديد وتصفير النقاط بنجاح.");
     }
 
@@ -865,10 +906,18 @@
       showToast("تم تصدير تقرير CSV بنجاح!");
     }
 
+    async function restoreSession() {
+      if (!sbClient) return;
+      try {
+        const { data } = await sbClient.auth.getSession();
+        if (data?.session) state.teacherLoggedIn = true;
+      } catch (e) {}
+    }
+
     loadState();
     updateStorageLabel();
     renderHome();
-    syncFromSupabase();
+    restoreSession().then(() => syncFromSupabase());
   </script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -583,33 +582,40 @@
         return false;
       }
       try {
-        const { data: sessionData } = await sbClient.auth.getSession();
-        if (!sessionData?.session) {
-          showToast("تنبيه: يرجى تسجيل الدخول كمعلمة لحفظ التغييرات في Supabase.");
+        const { data: sessionData, error: sessionErr } = await sbClient.auth.getSession();
+        if (sessionErr || !sessionData?.session) {
+          showToast("الجلسة غير مفعّلة: سجّلي خروج ثم دخول في لوحة المعلمة.");
           return false;
         }
 
-        const { data, error } = await sbClient
+        const { data: updatedRows, error: updateErr } = await sbClient
           .from(TABLE_NAME)
-          .upsert(
-            {
-              student_name: kid.name,
-              stars: kid.points
-            },
-            { onConflict: "student_name" }
-          )
+          .update({ stars: kid.points })
+          .eq("student_name", kid.name)
           .select();
 
-        if (error) {
-          console.error("Supabase upsert error:", error);
-          showToast("تعذر الحفظ في Supabase: " + error.message);
+        if (updateErr) {
+          showToast(`خطأ Supabase [${updateErr.code || ""}]: ${updateErr.message}`);
           return false;
         }
-        console.log("Supabase upsert ok:", data);
+
+        if (Array.isArray(updatedRows) && updatedRows.length > 0) {
+          return true;
+        }
+
+        const { error: insertErr } = await sbClient
+          .from(TABLE_NAME)
+          .insert({ student_name: kid.name, stars: kid.points })
+          .select();
+
+        if (insertErr) {
+          showToast(`خطأ Supabase [${insertErr.code || ""}]: ${insertErr.message}`);
+          return false;
+        }
+
         return true;
       } catch (e) {
-        console.error("Supabase exception:", e);
-        showToast("حدث خطأ أثناء الحفظ السحابي.");
+        showToast("استثناء أثناء الحفظ: " + (e?.message || e));
         return false;
       }
     }
@@ -625,8 +631,11 @@
           return;
         }
         if (!Array.isArray(data) || data.length === 0) return;
-        const map = new Map(data.map(row => [row.student_name, Number(row.stars) || 0]));
-        state.kids.forEach(k => { if (map.has(k.name)) k.points = map.get(k.name); });
+        const map = new Map(data.map(row => [row.student_name.trim(), Number(row.stars) || 0]));
+        state.kids.forEach(k => {
+          const key = k.name.trim();
+          if (map.has(key)) k.points = map.get(key);
+        });
         saveState();
         renderHome();
         if (document.getElementById("view-race")?.classList.contains("active")) renderRace();
@@ -642,7 +651,7 @@
       t.textContent = msg;
       t.style.display = "block";
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 3600);
+      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 4200);
     }
 
     function getCheer(kid) {
@@ -921,3 +930,4 @@
   </script>
 </body>
 </html>
+

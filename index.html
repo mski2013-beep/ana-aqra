@@ -501,13 +501,15 @@
     const TABLE_NAME = "student_progress";
 
     const sbClient = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true }
+        })
       : null;
   </script>
 
   <script>
     const PADLET_URL = "https://padlet.com/mski2013/padlet-s026ub1s8f63jm6v0uw3";
-    const STORAGE_KEY = "ana_aqra_creativity_v1";
+    const STORAGE_KEY = "ana_aqra_creativity_v4";
 
     const DEFAULT_KIDS = [
       { id: 1, name: "ليان القرني", gender: "girl", avatar: "👧", points: 0, logs: [] },
@@ -554,12 +556,13 @@
       activeChildId: null
     };
 
+    let realtimeChannel = null;
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.kids) && parsed.kids.length === 25) state.kids = parsed.kids;
           state.racePaused = Boolean(parsed.racePaused);
         }
       } catch (e) {}
@@ -567,56 +570,63 @@
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ kids: state.kids, racePaused: state.racePaused }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ racePaused: state.racePaused }));
       } catch (e) {}
     }
 
     function updateStorageLabel() {
       const el = document.getElementById("storage-mode-label");
-      if (el) el.textContent = sbClient ? "سحابي مباشر (Supabase)" : "الذاكرة المحلية";
+      if (el) el.textContent = sbClient ? "سحابي مباشر (Supabase Realtime)" : "الذاكرة المحلية";
+    }
+
+    function renderActiveViews() {
+      renderHome();
+      if (document.getElementById("view-race")?.classList.contains("active")) renderRace();
+      if (document.getElementById("view-achievements")?.classList.contains("active")) renderAchievements();
+      if (document.getElementById("view-child")?.classList.contains("active") && state.activeChildId) {
+        openChildProfile(state.activeChildId, false);
+      }
+      if (state.teacherLoggedIn) renderTeacherTable();
+    }
+
+    async function hasValidAuthSession() {
+      if (!sbClient) return false;
+      const { data, error } = await sbClient.auth.getUser();
+      return !error && Boolean(data?.user);
     }
 
     async function upsertKidToSupabase(kid) {
       if (!sbClient) {
         showToast("تنبيه: لم يتم تهيئة اتصال Supabase.");
-        return false;
+        return { ok: false, stars: kid.points };
       }
       try {
-        const { data: sessionData, error: sessionErr } = await sbClient.auth.getSession();
-        if (sessionErr || !sessionData?.session) {
+        const authed = await hasValidAuthSession();
+        if (!authed) {
+          state.teacherLoggedIn = false;
+          renderTeacherView();
           showToast("الجلسة غير مفعّلة: سجّلي خروج ثم دخول في لوحة المعلمة.");
-          return false;
+          return { ok: false, stars: kid.points };
         }
 
-        const { data: updatedRows, error: updateErr } = await sbClient
+        const { data, error } = await sbClient
           .from(TABLE_NAME)
-          .update({ stars: kid.points })
-          .eq("student_name", kid.name)
-          .select();
+          .upsert(
+            { student_name: kid.name.trim(), stars: kid.points },
+            { onConflict: "student_name" }
+          )
+          .select("student_name, stars");
 
-        if (updateErr) {
-          showToast(`خطأ Supabase [${updateErr.code || ""}]: ${updateErr.message}`);
-          return false;
+        if (error) {
+          showToast(`خطأ Supabase [${error.code || ""}]: ${error.message}`);
+          return { ok: false, stars: kid.points };
         }
 
-        if (Array.isArray(updatedRows) && updatedRows.length > 0) {
-          return true;
-        }
-
-        const { error: insertErr } = await sbClient
-          .from(TABLE_NAME)
-          .insert({ student_name: kid.name, stars: kid.points })
-          .select();
-
-        if (insertErr) {
-          showToast(`خطأ Supabase [${insertErr.code || ""}]: ${insertErr.message}`);
-          return false;
-        }
-
-        return true;
+        const savedStars = Array.isArray(data) && data[0] ? Number(data[0].stars) : kid.points;
+        return { ok: true, stars: savedStars };
       } catch (e) {
         showToast("استثناء أثناء الحفظ: " + (e?.message || e));
-        return false;
+        return { ok: false, stars: kid.points };
       }
     }
 
@@ -626,24 +636,34 @@
         const { data, error } = await sbClient
           .from(TABLE_NAME)
           .select("student_name, stars");
-        if (error) {
-          console.error("Supabase sync error:", error);
-          return;
-        }
-        if (!Array.isArray(data) || data.length === 0) return;
-        const map = new Map(data.map(row => [row.student_name.trim(), Number(row.stars) || 0]));
+        if (error || !Array.isArray(data)) return;
+        const map = new Map(data.map(row => [String(row.student_name || "").trim(), Number(row.stars) || 0]));
         state.kids.forEach(k => {
           const key = k.name.trim();
-          if (map.has(key)) k.points = map.get(key);
+          k.points = map.has(key) ? map.get(key) : 0;
         });
-        saveState();
-        renderHome();
-        if (document.getElementById("view-race")?.classList.contains("active")) renderRace();
-        if (document.getElementById("view-achievements")?.classList.contains("active")) renderAchievements();
-        if (state.teacherLoggedIn) renderTeacherTable();
-      } catch (e) {
-        console.error("Supabase sync exception:", e);
-      }
+        renderActiveViews();
+      } catch (e) {}
+    }
+
+    function setupRealtimeSync() {
+      if (!sbClient || realtimeChannel) return;
+      realtimeChannel = sbClient
+        .channel("student-progress-live")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: TABLE_NAME },
+          payload => {
+            const row = payload.new || payload.old;
+            if (!row?.student_name) return;
+            const nameKey = String(row.student_name).trim();
+            const kid = state.kids.find(k => k.name.trim() === nameKey);
+            if (!kid) return;
+            kid.points = payload.eventType === "DELETE" ? 0 : (Number(row.stars) || 0);
+            renderActiveViews();
+          }
+        )
+        .subscribe();
     }
 
     function showToast(msg) {
@@ -680,7 +700,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function openChildProfile(id) {
+    function openChildProfile(id, shouldNavigate = true) {
       state.activeChildId = id;
       const kid = getRankedKids().find(k => k.id === id);
       if (!kid) return;
@@ -714,7 +734,7 @@
           <p style="font-size: 13px; color: var(--text-muted); font-weight: 700; margin-top: 8px;">التقدم الحالي: ${pct}% نحو القمة</p>
         </div>
       `;
-      navigate("child");
+      if (shouldNavigate) navigate("child");
     }
 
     function renderPodium(containerId) {
@@ -854,21 +874,14 @@
       const kid = state.kids.find(k => k.id === id);
       if (!kid) return;
       if (delta > 0 && state.racePaused) { showToast("السباق متوقف مؤقتاً! استأنفي السباق لإضافة النقاط."); return; }
-      const prevPoints = kid.points;
-      kid.points = Math.max(0, kid.points + delta);
-      saveState();
-      renderTeacherTable();
-      renderHome();
-
-      const ok = await upsertKidToSupabase(kid);
-      if (!ok) {
-        kid.points = prevPoints;
-        saveState();
-        renderTeacherTable();
-        renderHome();
+      const targetPoints = Math.max(0, kid.points + delta);
+      const res = await upsertKidToSupabase({ ...kid, points: targetPoints });
+      if (!res.ok) {
+        await syncFromSupabase();
         return;
       }
-      showToast(delta > 0 ? `تم اعتماد مشاركة لـ ${kid.name}! ${getCheer(kid)}` : `تم تعديل نقاط ${kid.name}.`);
+      await syncFromSupabase();
+      showToast(delta > 0 ? `تم اعتماد وحفظ مشاركة لـ ${kid.name} (${kid.points} ⭐)!` : `تم تعديل وحفظ نقاط ${kid.name} (${kid.points} ⭐).`);
     }
 
     function togglePauseRace() {
@@ -880,21 +893,12 @@
     }
 
     async function startNewRace() {
-      const prev = state.kids.map(k => ({ id: k.id, points: k.points }));
-      state.kids.forEach(k => { k.points = 0; k.logs = []; });
-      saveState();
-      renderTeacherTable();
-      renderHome();
-
-      const results = await Promise.all(state.kids.map(k => upsertKidToSupabase(k)));
-      if (results.some(r => !r)) {
-        prev.forEach(p => {
-          const kid = state.kids.find(k => k.id === p.id);
-          if (kid) kid.points = p.points;
-        });
-        saveState();
-        renderTeacherTable();
-        renderHome();
+      if (!confirm("هل أنتِ متأكدة من تصفير جميع النقاط في قاعدة البيانات؟")) return;
+      const results = await Promise.all(
+        state.kids.map(k => upsertKidToSupabase({ ...k, points: 0 }))
+      );
+      await syncFromSupabase();
+      if (results.some(r => !r.ok)) {
         showToast("تعذر تصفير جميع النقاط في Supabase.");
         return;
       }
@@ -918,15 +922,22 @@
     async function restoreSession() {
       if (!sbClient) return;
       try {
-        const { data } = await sbClient.auth.getSession();
-        if (data?.session) state.teacherLoggedIn = true;
+        state.teacherLoggedIn = await hasValidAuthSession();
       } catch (e) {}
     }
 
     loadState();
     updateStorageLabel();
     renderHome();
-    restoreSession().then(() => syncFromSupabase());
+    restoreSession().then(async () => {
+      await syncFromSupabase();
+      setupRealtimeSync();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncFromSupabase();
+    });
+    setInterval(() => syncFromSupabase(), 20000);
   </script>
 </body>
 </html>

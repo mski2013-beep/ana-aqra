@@ -346,6 +346,8 @@
       z-index: 100;
       display: none;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      max-width: 92vw;
+      text-align: center;
     }
 
     .footer {
@@ -575,28 +577,46 @@
     }
 
     async function upsertKidToSupabase(kid) {
-      if (!sbClient) return;
+      if (!sbClient) {
+        showToast("تنبيه: لم يتم تهيئة اتصال Supabase.");
+        return;
+      }
       try {
-        await sbClient.from(TABLE_NAME).upsert({
+        const { error } = await sbClient.from(TABLE_NAME).upsert({
           student_name: kid.name,
-          gender: kid.gender,
           stars: kid.points,
           updated_at: new Date().toISOString()
         }, { onConflict: "student_name" });
-      } catch (e) {}
+
+        if (error) {
+          console.error("Supabase upsert error:", error);
+          showToast("تعذر الحفظ في Supabase: " + error.message);
+        }
+      } catch (e) {
+        console.error("Supabase exception:", e);
+        showToast("حدث خطأ أثناء الحفظ السحابي.");
+      }
     }
 
     async function syncFromSupabase() {
       if (!sbClient) return;
       try {
-        const { data, error } = await sbClient.from(TABLE_NAME).select("student_name, stars");
-        if (error || !Array.isArray(data) || data.length === 0) return;
+        const { data, error } = await sbClient
+          .from(TABLE_NAME)
+          .select("student_name, stars");
+        if (error) {
+          console.error("Supabase sync error:", error);
+          return;
+        }
+        if (!Array.isArray(data) || data.length === 0) return;
         const map = new Map(data.map(row => [row.student_name, Number(row.stars) || 0]));
         state.kids.forEach(k => { if (map.has(k.name)) k.points = map.get(k.name); });
         saveState();
         renderHome();
         if (state.teacherLoggedIn) renderTeacherTable();
-      } catch (e) {}
+      } catch (e) {
+        console.error("Supabase sync exception:", e);
+      }
     }
 
     function showToast(msg) {
@@ -604,7 +624,7 @@
       t.textContent = msg;
       t.style.display = "block";
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 2800);
+      window.__toastTimer = setTimeout(() => { t.style.display = "none"; }, 3400);
     }
 
     function getCheer(kid) {

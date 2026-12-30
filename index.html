@@ -681,11 +681,15 @@
 
     function getRankedKids() {
       const sorted = [...state.kids].sort((a, b) => b.points - a.points || a.id - b.id);
-      let currentRank = 1;
-      return sorted.map((kid, idx) => {
-        if (idx > 0 && kid.points < sorted[idx - 1].points) currentRank = idx + 1;
-        return { ...kid, rank: currentRank };
-      });
+      const activeScores = [...new Set(sorted.filter(k => k.points > 0).map(k => k.points))];
+      return sorted.map(kid => ({
+        ...kid,
+        rank: kid.points > 0 ? activeScores.indexOf(kid.points) + 1 : null
+      }));
+    }
+
+    function formatRankText(rank) {
+      return rank ? `المركز ${rank}` : "لم يبدأ بعد";
     }
 
     function navigate(view) {
@@ -725,7 +729,7 @@
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-num">${kid.points}</div><div class="stat-label">المشاركات المعتمدة</div></div>
           <div class="stat-card"><div class="stat-num">${kid.points}</div><div class="stat-label">مجموع النقاط</div></div>
-          <div class="stat-card"><div class="stat-num">#${kid.rank}</div><div class="stat-label">الترتيب في السباق</div></div>
+          <div class="stat-card"><div class="stat-num">${kid.rank ? "#" + kid.rank : "—"}</div><div class="stat-label">الترتيب في السباق</div></div>
           <div class="stat-card"><div class="stat-num">${kid.points} ⭐</div><div class="stat-label">النجوم المجموعة</div></div>
         </div>
         <div class="card">
@@ -738,9 +742,17 @@
     }
 
     function renderPodium(containerId) {
-      const top = getRankedKids().slice(0, 3);
+      const top = getRankedKids().filter(k => k.points > 0).slice(0, 3);
       const medals = ["🥇 المركز الأول", "🥈 المركز الثاني", "🥉 المركز الثالث"];
       const cls = ["podium-1", "podium-2", "podium-3"];
+      if (!top.length) {
+        document.getElementById(containerId).innerHTML = `
+          <div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-weight: 700;">
+            لم تبدأ منصة التتويج بعد؛ ستظهر المراكز فور اعتماد أول مشاركة.
+          </div>
+        `;
+        return;
+      }
       document.getElementById(containerId).innerHTML = top.map((k, i) => `
         <div class="podium-item ${cls[i]}" onclick="openChildProfile(${k.id})">
           <div style="font-size: 13px; font-weight: 800; color: #b45309;">${medals[i]}</div>
@@ -768,7 +780,7 @@
           <div class="kid-avatar ${k.gender === 'girl' ? 'avatar-girl' : 'avatar-boy'}">${k.avatar}</div>
           <div class="kid-info">
             <h3>${k.name}</h3>
-            <div class="kid-meta">المركز ${k.rank} • ${k.points} نقطة ⭐</div>
+            <div class="kid-meta">${formatRankText(k.rank)} • ${k.points} نقطة ⭐</div>
           </div>
         </div>
       `).join("");
@@ -780,9 +792,10 @@
       const maxPts = Math.max(10, ...ranked.map(k => k.points));
       document.getElementById("race-track").innerHTML = ranked.map(k => {
         const pct = Math.max(8, Math.round((k.points / maxPts) * 100));
+        const label = k.rank ? `#${k.rank} — ${k.name}` : `لم يبدأ بعد — ${k.name}`;
         return `
           <div class="track-row" onclick="openChildProfile(${k.id})">
-            <div class="track-head"><span>#${k.rank} — ${k.name}</span><span style="color: var(--sky-dark);">${k.points} نقطة ⭐</span></div>
+            <div class="track-head"><span>${label}</span><span style="color: var(--sky-dark);">${k.points} نقطة ⭐</span></div>
             <div class="track-bar-bg"><div class="track-bar-fill" style="width: ${pct}%;">${k.avatar}</div></div>
           </div>
         `;
@@ -790,7 +803,15 @@
     }
 
     function renderAchievements() {
-      const ranked = getRankedKids();
+      const ranked = getRankedKids().filter(k => k.points > 0);
+      if (!ranked.length) {
+        document.getElementById("achievements-grid").innerHTML = `
+          <div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-weight: 700;">
+            لا توجد ألقاب بعد؛ ستظهر الألقاب فور اعتماد المشاركات.
+          </div>
+        `;
+        return;
+      }
       const topBoy = ranked.find(k => k.gender === "boy") || ranked[0];
       const topGirl = ranked.find(k => k.gender === "girl") || ranked[0];
       const overall = ranked[0];
@@ -941,4 +962,3 @@
   </script>
 </body>
 </html>
-
